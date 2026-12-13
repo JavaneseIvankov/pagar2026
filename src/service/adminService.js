@@ -157,14 +157,17 @@ const adminService = {
     async getDashboardReviews(page, limit) {
         const offset = (page - 1) * limit;
         const { count, rows } = await adminRepository.findDashboardReviews(limit, offset);
-            
+
+        // _formatPagination expects a findAndCountAll result; passing the bare
+        // count left totalItems undefined and totalPages null.
         return {
             data: rows,
-            meta: this._formatPagination(
-                count, 
-                page, 
+            meta: {
+                totalItems: count,
+                totalPages: Math.ceil(count / limit),
+                currentPage: page,
                 limit
-            )
+            }
         };
     }
 };

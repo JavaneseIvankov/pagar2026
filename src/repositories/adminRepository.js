@@ -197,6 +197,7 @@ const adminRepository = {
                     attributes: ['username', 'role']
                 }
             ],
+            distinct: true
         });
     }
 };
