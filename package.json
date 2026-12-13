@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.9.0",
     "cors": "^2.8.6",
@@ -14,12 +13,13 @@
     "mysql2": "^3.20.0",
     "pdfkit-table": "^0.1.99",
     "sequelize": "^6.37.8",
+    "serverless-http": "^4.0.0",
     "uuid": "^13.0.0"
   },
   "name": "pagar2026",
   "version": "1.0.0",
   "description": "",
-  "main": "server.js",
+  "main": "src/server.js",
   "engines": {
     "node": "22.x"
   },

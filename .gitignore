@@ -19,3 +19,6 @@ Thumbs.db
 
 # Local Uploads 
 /uploads/
+
+# Netlify CLI state
+.netlify/
