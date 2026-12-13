@@ -1,8 +1,13 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { Op } = require('sequelize');
 const authRepository = require('../repositories/authRepository');
 const HttpError = require('../utils/HttpError');
 const { generateToken } = require('../utils/jwt');
-const { sequelize } = require('../models');
+const { sequelize, User } = require('../models');
+
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const MIN_PASSWORD_LENGTH = 6;
 const { sendNewRegistrationEmail, sendResetLink } = require('../utils/email')
 
 class AuthService {
@@ -224,13 +229,48 @@ class AuthService {
         }
 
         const resetToken = crypto.randomBytes(32).toString('hex');
-        
+
         user.reset_password_token = resetToken;
-        user.reset_password_expires = new Date(Date.now() + 3600000);
+        user.reset_password_expires = new Date(Date.now() + RESET_TOKEN_TTL_MS);
         await user.save();
 
-        await sendResetLink(user.email, resetToken);
-        
+        try {
+            await sendResetLink(user.email, resetToken);
+        } catch (emailError) {
+            console.error('Failed to send reset password email:', emailError.message);
+            throw new HttpError(502, 'Failed to send reset password email. Please try again later.');
+        }
+
+        return true;
+    }
+
+    async resetPassword(token, newPassword) {
+        if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+            throw new HttpError(400, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+        }
+
+        const user = await User.findOne({
+            where: {
+                reset_password_token: token,
+                reset_password_expires: { [Op.gt]: new Date() }
+            }
+        });
+
+        if (!user) {
+            throw new HttpError(400, 'Token unvalid or expired.');
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        await User.update(
+            {
+                password: hashedPassword,
+                reset_password_token: null,
+                reset_password_expires: null
+            },
+            { where: { id_user: user.id_user } }
+        );
+
         return true;
     }
 
