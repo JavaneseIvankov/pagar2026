@@ -1,4 +1,29 @@
 require('dotenv').config();
+
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Fail fast on a misconfigured deploy instead of crashing on first use.
+if (isProduction) {
+  const requiredEnv = [
+    'DB_URL_PROD',
+    'JWT_SECRET',
+    'FRONTEND_URL',
+    'CLOUDINARY_CLOUD_NAME',
+    'CLOUDINARY_API_KEY',
+    'CLOUDINARY_API_SECRET',
+  ];
+  const missingEnv = requiredEnv.filter((name) => !process.env[name]);
+
+  if (missingEnv.length > 0) {
+    console.error(`Missing required environment variables: ${missingEnv.join(', ')}`);
+    process.exit(1);
+  }
+
+  if (!process.env.RESEND_API_KEY) {
+    console.warn('RESEND_API_KEY is not set: emails will not be sent.');
+  }
+}
+
 const express = require('express');
 const cors = require('cors');
 const db = require('./models');
@@ -16,9 +41,15 @@ const publicRoutes = require('./routes/publicRoutes');
 const errorHandler = require('./middlewares/errorHandler');
 const HttpError = require('./utils/HttpError');
 
-db.sequelize.sync()
-  .then(() => console.log('Database Connected & Synced'))
-  .catch(err => console.error('Database Sync Error:', err));
+// In production the schema is owned by migrations (`sequelize-cli db:migrate`).
+// sync() would create tables from the models and later collide with them.
+const databaseReady = isProduction
+  ? db.sequelize.authenticate().then(() => 'Database Connected')
+  : db.sequelize.sync().then(() => 'Database Connected & Synced');
+
+databaseReady
+  .then((message) => console.log(message))
+  .catch(err => console.error('Database Error:', err));
 
 app.get('/', (req, res) => {
   res.json({ message: "Welcome to PAGAR API 2026" });

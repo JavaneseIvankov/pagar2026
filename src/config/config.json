@@ -11,6 +11,14 @@
     "use_env_variable": "DB_URL_TEST"
   },
   "production": {
-    "use_env_variable": "DB_URL_PROD"
+    "use_env_variable": "DB_URL_PROD",
+    "dialect": "mysql",
+    "dialectOptions": {
+      "ssl": {
+        "minVersion": "TLSv1.2",
+        "rejectUnauthorized": true
+      }
+    },
+    "logging": false
   }
 }

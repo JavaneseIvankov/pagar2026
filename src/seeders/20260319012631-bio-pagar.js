@@ -2,9 +2,25 @@
 const { v4: uuidv4 } = require('uuid');
 const bcrypt = require('bcryptjs');
 
+// The repo is public, so a production database must not be seeded with the
+// well-known development password. SEED_ADMIN_EMAIL lets the admin account
+// receive notification emails (e.g. at the Resend account's own address).
+function getSeedPassword() {
+  if (process.env.SEED_DEFAULT_PASSWORD) {
+    return process.env.SEED_DEFAULT_PASSWORD;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SEED_DEFAULT_PASSWORD must be set when seeding a production database.');
+  }
+
+  return 'password123';
+}
+
 module.exports = {
   async up(queryInterface, Sequelize) {
-    const hashedPassword = await bcrypt.hash('password123', 10);
+    const hashedPassword = await bcrypt.hash(getSeedPassword(), 10);
+    const adminEmail = process.env.SEED_ADMIN_EMAIL || 'adminMalang01@gmail.com';
     
     const userIdAdmin = uuidv4();
     const userIdSchool = uuidv4();
@@ -23,7 +39,7 @@ module.exports = {
         id_user: userIdAdmin, 
         role: 'ADMIN', 
         username: 'admin_malang', 
-        email: 'adminMalang01@gmail.com',
+        email: adminEmail,
         password: hashedPassword,
         account_status: 'APPROVED',
         createdAt: new Date(), 

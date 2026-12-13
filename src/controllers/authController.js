@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const authService = require('../service/authService');
 
 const authController = {
@@ -78,53 +77,30 @@ const authController = {
         }
     },
 
-    async forgotPassword(req, res) {
-        const { email } = req.body;
-        const user = await userRepository.findByEmail(email);
-    
-        if (!user) return res.status(404).json({ 
-            message: "Email not registed." 
-        });
+    async forgotPassword(req, res, next) {
+        try {
+            await authService.forgotPassword(req.body.email);
 
-        const token = crypto.randomBytes(20).toString('hex');
-        const expires = new Date(Date.now() + 3600000);
-
-        await userRepository.updateResetToken(user.id_user, token, expires);
-
-        const resetUrl = `${process.env.BASE_URL_FRONTEND}/reset-password/${token}`;
-        const html = `
-            <h3>Password Reset Request</h3>
-            <p>You are receiving this email because you requested a password reset.</p>
-            <p>Please click the link below (valid for 1 hours):</p>
-            <a href="${resetUrl}">${resetUrl}</a>
-    `;
-
-        await sendEmail(user.email, 'Reset Password Instruction', html);
-        res.json({ 
-            status: "success", 
-            message: "Password reset link has been sent to your email." 
-        });
+            return res.json({
+                status: "success",
+                message: "Password reset link has been sent to your email."
+            });
+        } catch (error) {
+            next(error);
+        }
     },
 
-    async resetPassword(req, res) {
-        const { token } = req.params;
-        const { newPassword } = req.body;
+    async resetPassword(req, res, next) {
+        try {
+            await authService.resetPassword(req.params.token, req.body.newPassword);
 
-        const user = await userRepository.findByResetToken(token);
-
-        if (!user || user.reset_password_expires < new Date()) {
-            return res.status(400).json({ 
-                message: "Token unvalid or expired." 
+            return res.json({
+                status: "success",
+                message: "Password updated successfully."
             });
+        } catch (error) {
+            next(error);
         }
-
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
-        await userRepository.updatePasswordAndClearToken(user.id_user, hashedPassword);
-
-        res.json({ 
-            status: "success", 
-            message: "Password updated successfully." 
-        });
     }
 };
 

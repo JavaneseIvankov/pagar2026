@@ -12,7 +12,6 @@
     "multer": "^2.1.1",
     "multer-storage-cloudinary": "^4.0.0",
     "mysql2": "^3.20.0",
-    "nodemailer": "^8.0.4",
     "pdfkit-table": "^0.1.99",
     "sequelize": "^6.37.8",
     "uuid": "^13.0.0"
@@ -21,6 +20,9 @@
   "version": "1.0.0",
   "description": "",
   "main": "server.js",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "start": "node src/server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
