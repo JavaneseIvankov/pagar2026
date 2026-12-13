@@ -1,6 +1,6 @@
 const adminRepository = require('../repositories/adminRepository');
 const HttpError = require('../utils/HttpError');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const { sendApprovalEmail } = require('../utils/email');
 const { getDashboardReviews } = require('../controllers/adminController');
 

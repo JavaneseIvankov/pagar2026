@@ -1,0 +1,30 @@
+# Netlify deploys this API as a single Netlify Function (netlify/functions/api.js).
+# Environment variables are set in the Netlify UI or with `netlify env:set`,
+# never in this file:
+#   required: DB_URL_PROD, JWT_SECRET, FRONTEND_URL,
+#             CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+#   optional: RESEND_API_KEY, EMAIL_FROM
+# NODE_ENV defaults to production inside the function.
+#
+# The database schema is managed with migrations run from a local checkout
+# (`npx sequelize-cli@6 db:migrate` with NODE_ENV=production), not at deploy time.
+
+[build]
+  # No build step: Netlify installs dependencies and bundles the function.
+  command = "echo 'No build step'"
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  # src/models loads model files with fs.readdirSync and config.json with a
+  # computed path, which the bundler cannot trace.
+  included_files = ["src/**"]
+
+# Everything except static files in public/ (robots.txt) goes to the API.
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
