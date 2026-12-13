@@ -1,6 +1,15 @@
 const { School, DailyReport, Sppg, Review, Attachment, User, Budget } = require('../models');
 const { Op } = require('sequelize');
 
+// Only SPPGs whose account an admin has approved may be listed or reviewed.
+const approvedSppgOwner = () => ({
+    model: User,
+    as: 'user',
+    attributes: [],
+    where: { account_status: 'APPROVED' },
+    required: true
+});
+
 class PublicRepository {
     async getProfile(id_user) {
         return await User.findOne({
@@ -22,12 +31,16 @@ class PublicRepository {
                 'sppg_name', 
                 'sppg_address'
             ],
+            include: [approvedSppgOwner()],
             order: [['sppg_name', 'ASC']]
         });
     }
 
     async findSppgById(id_sppg) {
-        return await Sppg.findByPk(id_sppg);
+        return await Sppg.findOne({
+            where: { id_sppg },
+            include: [approvedSppgOwner()]
+        });
     }
 
     async createReviewWithTransaction(reviewData, attachmentData, t) {

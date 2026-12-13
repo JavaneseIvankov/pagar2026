@@ -9,18 +9,9 @@ const getPaginationParams = (query, defaultLimit = 10) => {
 const sppgController = {
     async getMyReviews(req, res, next) {
         try {
-            const id_sppg = req.user.id_sppg || req.user.id_user; 
-
-            if (!id_sppg) {
-                return res.status(403).json({
-                    status: 'error',
-                    message: 'Access denied. ID SPPG not found.'
-                });
-            }
-
             const { page, limit } = getPaginationParams(req.query, 10);
-            
-            const result = await sppgService.getSppgReviews(id_sppg, page, limit);
+
+            const result = await sppgService.getSppgReviews(req.user.id_user, page, limit);
 
             return res.status(200).json({
                 status: 'success',
@@ -84,8 +75,7 @@ const sppgController = {
     async getPeriodicReports(req, res, next) {
         try {
             const { start_date, end_date } = req.query;
-            const page = req.query.page || 1;
-            const limit = req.query.limit || 10;
+            const { page, limit } = getPaginationParams(req.query, 10);
 
             const data = await sppgService.getPeriodicReports(req.user.id_user, start_date, end_date, page, limit);
             return res.status(200).json({ 
@@ -99,8 +89,7 @@ const sppgController = {
 
     async getDailyReports(req, res, next) {
         try {
-            const page = req.query.page || 1; 
-            const limit = req.query.limit || 10;
+            const { page, limit } = getPaginationParams(req.query, 10);
 
             const data = await sppgService.getDailyReports(req.user.id_user, page, limit);
             return res.status(200).json({ 
@@ -120,13 +109,13 @@ const sppgController = {
                 const doc = await sppgService.generatePDF(req.user.id_user, start_date, end_date);
 
                 res.setHeader('Content-Type', 'application/pdf');
-                res.setHeader('Content-Disposition', 'attachment; filename=Report_${start_date}.pdf');
+                res.setHeader('Content-Disposition', `attachment; filename=Report_${start_date}.pdf`);
                 doc.pipe(res);
             } else {
                 const workbook = await sppgService.generateExcel(req.user.id_user, start_date, end_date);
 
                 res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-                res.setHeader('Content-Disposition', 'attachment; filename=Report_${start_date}.xlsx');
+                res.setHeader('Content-Disposition', `attachment; filename=Report_${start_date}.xlsx`);
                 await workbook.xlsx.write(res);
                 res.end();
             }
@@ -168,7 +157,7 @@ const sppgController = {
         try {
             const { id_review } = req.params;
 
-            const result = await sppgService.getReviewById(id_review);
+            const result = await sppgService.getReviewById(req.user.id_user, id_review);
 
             return res.status(200).json({
                 status: 'success',

@@ -14,10 +14,15 @@ class SppgService {
         };
     }
 
-    async getSppgReviews(id_sppg, page = 1, limit = 10) {
+    async getSppgReviews(id_user, page = 1, limit = 10) {
+        const sppg = await sppgRepository.findSppgByUserId(id_user);
+        if (!sppg) {
+            throw new HttpError(404, 'Sppg not found');
+        }
+
         const offset = (page - 1) * limit;
         
-        const { count, rows } = await sppgRepository.findReviewsBySppgId(id_sppg, limit, offset);
+        const { count, rows } = await sppgRepository.findReviewsBySppgId(sppg.id_sppg, limit, offset);
 
         const formattedReviews = rows.map(review => {
             const reviewData = review.toJSON();
@@ -298,10 +303,15 @@ class SppgService {
         return doc;
     }
 
-    async getReviewById(id_review) {
+    async getReviewById(id_user, id_review) {
+        const sppg = await sppgRepository.findSppgByUserId(id_user);
+        if (!sppg) {
+            throw new HttpError(404, 'Sppg not found');
+        }
+
         const review = await sppgRepository.findReviewById(id_review);
         
-        if (!review) {
+        if (!review || review.id_sppg !== sppg.id_sppg) {
             throw new HttpError(404, 'Review not found');
         }
 

@@ -183,7 +183,8 @@ class SppgRepository {
                 as: 'budgets' 
             }],
             limit, 
-            offset
+            offset,
+            distinct: true
         });
     }
 
@@ -203,7 +204,8 @@ class SppgRepository {
                 }
             ],
             limit, 
-            offset
+            offset,
+            distinct: true
         });
     }
 

@@ -2,7 +2,6 @@ const adminRepository = require('../repositories/adminRepository');
 const HttpError = require('../utils/HttpError');
 const bcrypt = require('bcryptjs');
 const { sendApprovalEmail } = require('../utils/email');
-const { getDashboardReviews } = require('../controllers/adminController');
 
 const adminService = {
     _formatPagination(result, page, limit) {

@@ -79,7 +79,7 @@ class AuthService {
             await t.commit();
 
             try {
-                const admins = await useReducer.findAll({
+                const admins = await User.findAll({
                     where: {
                         role: 'ADMIN'
                     },
@@ -150,7 +150,7 @@ class AuthService {
             await t.commit();
 
             try {
-                const admins = await useReducer.findAll({
+                const admins = await User.findAll({
                     where: {
                         role: 'ADMIN'
                     },
@@ -224,8 +224,10 @@ class AuthService {
             } 
         });
         
+        // Same response for unknown emails, so the endpoint cannot be used to
+        // find out which emails are registered.
         if (!user) {
-            throw new HttpError(404, 'Email not found.');
+            return true;
         }
 
         const resetToken = crypto.randomBytes(32).toString('hex');

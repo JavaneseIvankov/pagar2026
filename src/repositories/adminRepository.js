@@ -1,4 +1,4 @@
-const { User, School, Sppg, DailyReport, Review, sequelize } = require('../models');
+const { User, School, Sppg, DailyReport, Review, Attachment, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
 const adminRepository = {
