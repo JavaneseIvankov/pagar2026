@@ -7,6 +7,9 @@
 //                   Resend's test sender, which can only deliver to the
 //                   email address of the Resend account owner.
 //   FRONTEND_URL    public origin of the frontend, used in links
+//
+// Outside production a missing RESEND_API_KEY is not an error: the email is
+// only logged (the reset link included), so the local demo works offline.
 
 const RESEND_API_URL = 'https://api.resend.com/emails';
 const DEFAULT_FROM = 'Pagar <onboarding@resend.dev>';
@@ -22,10 +25,15 @@ const escapeHtml = (value) =>
 
 const getFrontendUrl = () => (process.env.FRONTEND_URL || '').replace(/\/+$/, '');
 
+/** Sends an email. Resolves to false when it was only logged (see above). */
 const sendEmail = async ({ to, subject, html }) => {
     const apiKey = process.env.RESEND_API_KEY;
 
     if (!apiKey) {
+        if (process.env.NODE_ENV !== 'production') {
+            console.log(`[email] RESEND_API_KEY is not set, not sending "${subject}" to ${[].concat(to).join(', ')}`);
+            return false;
+        }
         throw new Error('RESEND_API_KEY is not set');
     }
 
@@ -48,11 +56,13 @@ const sendEmail = async ({ to, subject, html }) => {
         const detail = await response.text().catch(() => '');
         throw new Error(`Resend API responded ${response.status} ${detail}`.trim());
     }
+
+    return true;
 };
 
 const sendNewRegistrationEmail = async (adminEmails, newUser) => {
     try {
-        await sendEmail({
+        const sent = await sendEmail({
             to: adminEmails,
             subject: "Announcement: New Account Registration Needed Approval",
             html: `
@@ -66,7 +76,7 @@ const sendNewRegistrationEmail = async (adminEmails, newUser) => {
             <p>Please login to dashboard Admin for verification.</p>
         `,
         });
-        console.log(`Notification email sent to Admins`);
+        if (sent) console.log(`Notification email sent to Admins`);
     } catch (err) {
         throw new Error(`Failed to send email: ${err.message}`);
     }
@@ -74,7 +84,7 @@ const sendNewRegistrationEmail = async (adminEmails, newUser) => {
 
 const sendApprovalEmail = async (userEmail, userName, adminEmail) => {
     try {
-        await sendEmail({
+        const sent = await sendEmail({
             to: userEmail,
             subject: "Congratulations! Your account is approved",
             html: `
@@ -85,7 +95,7 @@ const sendApprovalEmail = async (userEmail, userName, adminEmail) => {
             <p><small>Approved by Admin: ${escapeHtml(adminEmail)}</small></p>
         `,
         });
-        console.log(`Approval email sent to ${userEmail}`);
+        if (sent) console.log(`Approval email sent to ${userEmail}`);
     } catch (err) {
         throw new Error(`Failed to send email: ${err.message}`);
     }
@@ -96,7 +106,7 @@ const sendResetLink = async (email, resetToken) => {
     const resetLink = `${getFrontendUrl()}/auth/reset-kata-sandi/${encodeURIComponent(resetToken)}`;
 
     try {
-        await sendEmail({
+        const sent = await sendEmail({
             to: email,
             subject: "Password Reset Link",
             html: `
@@ -106,7 +116,11 @@ const sendResetLink = async (email, resetToken) => {
             <p>This link valid for 1 hour.</p>
         `,
         });
-        console.log(`Reset link has been sent to ${email}`);
+        if (sent) {
+            console.log(`Reset link has been sent to ${email}`);
+        } else {
+            console.log(`[email] Reset link for ${email}: ${resetLink}`);
+        }
     } catch (err) {
         throw new Error(`Failed to send email: ${err.message}`);
     }

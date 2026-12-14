@@ -7,7 +7,7 @@ const process = require('process');
 const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || 'development';
 const config = {
-  ...require(__dirname + '/../config/config.json')[env],
+  ...require(__dirname + '/../config/config.js')[env],
   // Pass the driver explicitly: Sequelize otherwise loads it with a dynamic
   // require() that function bundlers cannot trace.
   dialectModule: require('mysql2'),
