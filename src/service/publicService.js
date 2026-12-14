@@ -12,6 +12,14 @@ class PublicService {
         };
     }
 
+    // "Warga Kec. Klojen" when the SPPG address names a kecamatan, else "Warga".
+    _anonymousReporterName(sppg) {
+        const match = sppg && sppg.sppg_address
+            ? /Kec\.?\s*([^,\d]+?)(?:,|\s+Kota\b|$)/i.exec(sppg.sppg_address)
+            : null;
+        return match ? `Warga ${match[1].trim()}` : 'Warga';
+    }
+
     async getProfile(id_user) {
         const profile = await publicRepository.getProfile(id_user);
 
@@ -60,32 +68,44 @@ class PublicService {
 
         const formattedLaporan = rows.map(review => {
             const reviewData = review.toJSON();
-            
+
             const userRole = reviewData.user ? reviewData.user.role : 'PUBLIC';
-            const userName = reviewData.user ? reviewData.user.username : 'Anonim';                        
-            const schoolName = reviewData.school ? reviewData.school.school_name : null;
+            const isAnonymous = Boolean(reviewData.is_anonymous);
             const sppgName = reviewData.sppg ? reviewData.sppg.sppg_name : null;
+            // An anonymous review must not reveal its school anywhere.
+            const schoolName = !isAnonymous && reviewData.school ? reviewData.school.school_name : null;
             const locationDisplay = schoolName || sppgName || 'Location is unknown';
 
-            let authorName = '';
-            let displayAuthor = '';
-
-            if (userRole === 'SCHOOL') {
-                authorName = userName;
-                displayAuthor = `${schoolName}`;
-                displayAuthor = `${locationDisplay}`;
-            } else {
+            // Schools are institutions and keep their name unless the review
+            // is anonymous. Every other reporter (warga) is anonymized: never
+            // a username, email or id.
+            let authorName;
+            if (isAnonymous) {
                 authorName = 'Anonim';
-                displayAuthor = `${locationDisplay}`;
+            } else if (userRole === 'SCHOOL' && schoolName) {
+                authorName = schoolName;
+            } else {
+                authorName = this._anonymousReporterName(reviewData.sppg);
+            }
+
+            const { id_user, user, ...safeReview } = reviewData;
+            if (isAnonymous) {
+                safeReview.id_school = null;
+                delete safeReview.school;
+            }
+            if (safeReview.sppg) {
+                safeReview.sppg = {
+                    id_sppg: safeReview.sppg.id_sppg,
+                    sppg_name: safeReview.sppg.sppg_name
+                };
             }
 
             return {
-                ...reviewData,
+                ...safeReview,
                 author_name: authorName,
-                display_author: displayAuthor,
+                display_author: locationDisplay,
                 school_name: schoolName,
-                locationName: locationDisplay,
-                user: undefined 
+                locationName: locationDisplay
             };
         });
 

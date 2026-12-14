@@ -25,6 +25,22 @@ const authMiddleware = {
         }
     },
 
+    // For public read-only routes: a valid Bearer token sets req.user; a
+    // missing, invalid or expired token is treated as anonymous (never 401),
+    // so a stale cookie cannot break the public pages.
+    optionalAuth(req, res, next) {
+        const authHeader = req.headers.authorization;
+
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            try {
+                req.user = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
+            } catch (error) {
+                req.user = undefined;
+            }
+        }
+        next();
+    },
+
     isAdmin(req, res, next) {
         if (!req.user || req.user.role !== 'ADMIN') {
             return res.status(403).json({ 
