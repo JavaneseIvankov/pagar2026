@@ -53,7 +53,7 @@ class SchoolController {
     async getDailyReports(req, res, next) {
         try {
             const { page, limit } = getPaginationParams(req.query, 10);
-            const result = await schoolService.getDailyReports(page, limit, keyword);
+            const result = await schoolService.getDailyReports(page, limit);
             
             return res.status(200).json({ 
                 status: 'success', 
