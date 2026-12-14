@@ -23,24 +23,10 @@ const adminService = {
         return profile;
     },
 
-    async approveAccount(id_user, adminEmail) {
-        const user = await userRepository.updateAccountStatus(id_user, 'approved');
-
-        if (!user) {
-            throw new HttpError('NOT_FOUND');
-        }
-
-        try {
-            await sendApprovalEmail(
-                user.email, 
-                user.name, 
-                adminEmail
-            );
-        } catch (error) {
-            console.error('Gagal mengirim email approval:', error.message);
-        }
-
-        return user;
+    // Kept for callers that approve without choosing a status; it goes through
+    // the same path as PATCH /admin/accounts/:id_user/status.
+    async approveAccount(id_user, id_admin) {
+        return this.updateAccountStatus(id_user, 'APPROVED', id_admin);
     },
 
     async getPendingAccounts(page = 1, limit = 10) {
@@ -67,7 +53,7 @@ const adminService = {
         return this._formatPagination(result, page, limit);
     },
 
-    async updateAccountStatus(id_user, status) {
+    async updateAccountStatus(id_user, status, id_admin = null) {
         if (!['APPROVED', 'REJECTED'].includes(status)) {
             throw new HttpError(400, 'Invalid status. Use APPROVED or REJECTED.');
         }
@@ -75,6 +61,7 @@ const adminService = {
         const user = await adminRepository.findUserById(id_user);
         if (!user) throw new HttpError(404, 'User not found');
 
+        const wasApproved = user.account_status === 'APPROVED';
         await adminRepository.updateUserStatus(user, status);
 
         if (status === 'APPROVED') {
@@ -88,6 +75,17 @@ const adminService = {
                 if (!sppg) {
                     await adminRepository.createSppgProfile(id_user, `New Vendor (${user.username})`);
                 }
+            }
+        }
+
+        // The status is already saved. A mail failure (no API key, provider
+        // down, a demo address that bounces) must not turn it into an error.
+        if (status === 'APPROVED' && !wasApproved) {
+            try {
+                const admin = id_admin ? await adminRepository.findUserById(id_admin) : null;
+                await sendApprovalEmail(user.email, user.name || user.username, admin ? admin.email : '');
+            } catch (error) {
+                console.error('Gagal mengirim email approval:', error.message);
             }
         }
 

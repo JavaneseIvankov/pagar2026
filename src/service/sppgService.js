@@ -178,7 +178,10 @@ class SppgService {
             throw new HttpError('Sppg not found');
         }
 
-        const { budgets, ...reportData } = data;
+        // The form and validator call it "description"; the column is
+        // menu_description, so it was silently dropped on insert.
+        const { budgets, description, ...reportData } = data;
+        reportData.menu_description = description ?? data.menu_description;
     
         const parsedBudgets = typeof budgets === 'string' ? JSON.parse(budgets) : budgets;
     

@@ -1,5 +1,6 @@
 const { User, School, Sppg, DailyReport, Review, Attachment, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const { attachmentsInclude, reviewSppgInclude } = require('./includes');
 
 const adminRepository = {
     async getProfile(id_user) {
@@ -128,31 +129,38 @@ const adminRepository = {
         return await Review.findAll({
             order: [['createdAt', 'DESC']],
             limit: 5,
-            include: [{ 
-                model: User, 
-                as: 'user', 
-                attributes: ['username'] 
-            }]
+            include: [
+                reviewSppgInclude(),
+                { 
+                    model: User, 
+                    as: 'user', 
+                    attributes: ['username'] 
+                }
+            ]
         });
     },
 
+    // The vendors with the lowest average review rating, worst first. The
+    // frontend shows them as warnings on the admin dashboard.
     async getVendorWarnings() {
         if (!Review || !Sppg) return [];
         try {
+            const avgRating = sequelize.fn('AVG', sequelize.col('Review.rating_score'));
             const warnings = await Review.findAll({
                 attributes: [
                     'id_sppg',
-                    [sequelize.fn('AVG', sequelize.col('rating')), 'avg_rating'],
-                    [sequelize.fn('COUNT', sequelize.col('id_review')), 'total_reviews']
+                    [avgRating, 'avg_rating'],
+                    [sequelize.fn('COUNT', sequelize.col('Review.id_review')), 'total_reviews']
                 ],
-                include: [{ model: Sppg, attributes: ['sppg_name'] }],
-                group: ['Review.id_sppg', 'Sppg.id_sppg'],
-                order: [[sequelize.fn('AVG', sequelize.col('rating')), 'ASC']],
+                include: [{ model: Sppg, as: 'sppg', attributes: ['sppg_name'] }],
+                where: { rating_score: { [Op.not]: null } },
+                group: ['Review.id_sppg', 'sppg.id_sppg', 'sppg.sppg_name'],
+                order: [[avgRating, 'ASC']],
                 limit: 5
             });
 
             return warnings.map(v => ({
-                nama_vendor: v.Sppg ? v.Sppg.sppg_name : 'Vendor Unknown',
+                nama_vendor: v.sppg ? v.sppg.sppg_name : 'Vendor Unknown',
                 rating: parseFloat(Number(v.getDataValue('avg_rating')).toFixed(1)),
                 jumlah_laporan: parseInt(v.getDataValue('total_reviews'), 10)
             }));
@@ -179,18 +187,13 @@ const adminRepository = {
             limit,
             offset,
             include: [
+                reviewSppgInclude(),
                 {
                     model: School,
                     as: 'school',
                     attributes: ['school_name']
                 },
-                {
-                    model: Attachment,
-                    as: 'attachments',
-                    where: { entity_type: 'REVIEW' },
-                    required: false,
-                    attributes: ['file_url']
-                },
+                attachmentsInclude('REVIEW'),
                 {
                     model: User,
                     as: "user",

@@ -1,5 +1,6 @@
 const { School, DailyReport, Sppg, Review, Attachment, User, Budget } = require('../models');
 const { Op } = require('sequelize');
+const { attachmentsInclude, reviewSppgInclude, stampInUploadOrder } = require('./includes');
 
 // Only SPPGs whose account an admin has approved may be listed or reviewed.
 const approvedSppgOwner = () => ({
@@ -53,7 +54,7 @@ class PublicRepository {
                 file_url: file.path,
                 file_type: file.mimetype
             }));
-            await Attachment.bulkCreate(mappedAttachments, { transaction: t });
+            await Attachment.bulkCreate(stampInUploadOrder(mappedAttachments), { transaction: t });
         }
 
         return newReview;
@@ -62,7 +63,8 @@ class PublicRepository {
 async findDashboardReviews(limit, offset, keyword = '') {
         const searchCondition = keyword ? {
             [Op.or]: [
-                { menu_name: { [Op.like]: `%${keyword}%` } },
+                { title: { [Op.like]: `%${keyword}%` } },
+                { description: { [Op.like]: `%${keyword}%` } },
                 { '$sppg.sppg_name$': { [Op.like]: `%${keyword}%` } }
             ]
         } : {};
@@ -74,18 +76,13 @@ async findDashboardReviews(limit, offset, keyword = '') {
             offset,
             subQuery: false,
             include: [
+                reviewSppgInclude(),
                 {
                     model: School,
                     as: 'school',
                     attributes: ['school_name']
                 },
-                {
-                    model: Attachment,
-                    as: 'attachments',
-                    where: { entity_type: 'REVIEW' },
-                    required: false,
-                    attributes: ['file_url']
-                },
+                attachmentsInclude('REVIEW'),
                 {
                     model: User,
                     as: "user",
@@ -119,13 +116,7 @@ async findDashboardReviews(limit, offset, keyword = '') {
                         'sppg_address'
                     ]
                 },
-                {
-                    model: Attachment,
-                    as: 'attachments',
-                    where: { entity_type: 'DAILY_REPORT' },
-                    required: false,
-                    attributes: ['file_url']
-                }
+                attachmentsInclude('DAILY_REPORT')
             ],
             distinct: true
         });
@@ -146,13 +137,7 @@ async findDashboardReviews(limit, offset, keyword = '') {
                     model: Budget,
                     as: 'budgets'
                 },
-                {
-                    model: Attachment,
-                    as: 'attachments',
-                    where: { entity_type: 'DAILY_REPORT' },
-                    required: false,
-                    attributes: ['file_url', 'file_type']
-                }
+                attachmentsInclude('DAILY_REPORT', ['file_url', 'file_type'])
             ]
         });
     }

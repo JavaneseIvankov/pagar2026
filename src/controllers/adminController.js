@@ -10,8 +10,7 @@ const adminController = {
     async approveAccount(req, res, next) {
         try {
             const { id_user } = req.params;
-            const adminEmail = req.user.email; 
-            const result = await adminService.approveAccount(id_user, adminEmail);
+            const result = await adminService.approveAccount(id_user, req.user.id_user);
 
             return res.status(200).json({
                 status: 'success',
@@ -97,7 +96,7 @@ const adminController = {
             const { id_user } = req.params;
             const { status } = req.body;
             
-            const data = await adminService.updateAccountStatus(id_user, status);
+            const data = await adminService.updateAccountStatus(id_user, status, req.user.id_user);
             return res.status(200).json({
                 status: 'success',
                 message: `Account has been successfully ${status.toLowerCase()}.`,
