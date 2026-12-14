@@ -1,5 +1,6 @@
 const { User, Sppg, DailyReport, Budget, Attachment, Review, School } = require('../models');
 const { Op } = require('sequelize');
+const { attachmentsInclude, reviewSppgInclude, stampInUploadOrder } = require('./includes');
 
 class SppgRepository {
     async findReviewsBySppgId(id_sppg, limit, offset) {
@@ -21,13 +22,7 @@ class SppgRepository {
                     as: 'user',
                     attributes: ['username', 'role']
                 },
-                {
-                    model: Attachment,
-                    as: 'attachments',
-                    where: { entity_type: 'REVIEW' },
-                    required: false,
-                    attributes: ['file_url']
-                }
+                attachmentsInclude('REVIEW')
             ]
         });
     }
@@ -96,15 +91,7 @@ class SppgRepository {
                     model: School, 
                     as: 'school', 
                     attributes: ['school_name'] 
-                },{ 
-                    model: Attachment, 
-                    as: 'attachments', 
-                    where: { 
-                        entity_type: 'REVIEW' 
-                    }, 
-                    required: false, 
-                    attributes: ['file_url'] 
-                }
+                },attachmentsInclude('REVIEW')
             ],
             order: [['createdAt', 'DESC']],
             limit: 2
@@ -140,10 +127,7 @@ class SppgRepository {
                 {  
                     model: Budget, 
                     as: 'budgets' 
-                }, { 
-                    model: Attachment, 
-                    as: 'attachments' 
-                }
+                }, attachmentsInclude('DAILY_REPORT', null)
             ], 
             order: [['date_report', 'ASC']]
         };
@@ -161,10 +145,7 @@ class SppgRepository {
                 { 
                     model: Budget, 
                     as: 'budgets' 
-                },{ 
-                    model: Attachment, 
-                    as: 'attachments' 
-                }
+                },attachmentsInclude('DAILY_REPORT', null)
             ]
         });
     }
@@ -198,10 +179,7 @@ class SppgRepository {
                 { 
                     model: Budget, 
                     as: 'budgets' 
-                },{ 
-                    model: Attachment, 
-                    as: 'attachments' 
-                }
+                },attachmentsInclude('DAILY_REPORT', null)
             ],
             limit, 
             offset,
@@ -232,7 +210,7 @@ class SppgRepository {
                 file_url: file.path,
                 file_type: file.mimetype
             }));
-            await Attachment.bulkCreate(parsedAttachments, { 
+            await Attachment.bulkCreate(stampInUploadOrder(parsedAttachments), { 
                 transaction: t 
             });
         }
@@ -252,10 +230,7 @@ class SppgRepository {
                     model: School, 
                     as: 'school', 
                     attributes: ['school_name'] 
-                }, { 
-                    model: Attachment, 
-                    as: 'attachments' 
-                }
+                }, attachmentsInclude('REVIEW', null)
             ]
         });
     }
