@@ -70,17 +70,29 @@ class PublicService {
             const reviewData = review.toJSON();
 
             const userRole = reviewData.user ? reviewData.user.role : 'PUBLIC';
-            const schoolName = reviewData.school ? reviewData.school.school_name : null;
+            const isAnonymous = Boolean(reviewData.is_anonymous);
             const sppgName = reviewData.sppg ? reviewData.sppg.sppg_name : null;
+            // An anonymous review must not reveal its school anywhere.
+            const schoolName = !isAnonymous && reviewData.school ? reviewData.school.school_name : null;
             const locationDisplay = schoolName || sppgName || 'Location is unknown';
 
-            // Schools are institutions and keep their name. Every other
-            // reporter (warga) is anonymized: never a username, email or id.
-            const authorName = userRole === 'SCHOOL' && schoolName
-                ? schoolName
-                : this._anonymousReporterName(reviewData.sppg);
+            // Schools are institutions and keep their name unless the review
+            // is anonymous. Every other reporter (warga) is anonymized: never
+            // a username, email or id.
+            let authorName;
+            if (isAnonymous) {
+                authorName = 'Anonim';
+            } else if (userRole === 'SCHOOL' && schoolName) {
+                authorName = schoolName;
+            } else {
+                authorName = this._anonymousReporterName(reviewData.sppg);
+            }
 
             const { id_user, user, ...safeReview } = reviewData;
+            if (isAnonymous) {
+                safeReview.id_school = null;
+                delete safeReview.school;
+            }
             if (safeReview.sppg) {
                 safeReview.sppg = {
                     id_sppg: safeReview.sppg.id_sppg,
