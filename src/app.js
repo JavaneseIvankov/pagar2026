@@ -11,6 +11,7 @@ const sppgRoutes = require('./routes/sppgRoutes');
 const schoolRoutes = require('./routes/schoolRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const errorHandler = require('./middlewares/errorHandler');
+const upload = require('./middlewares/uploadMiddleware');
 const HttpError = require('./utils/HttpError');
 
 const app = express();
@@ -22,6 +23,12 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/', (req, res) => {
   res.json({ message: "Welcome to PAGAR API 2026" });
 });
+
+// Photos uploaded without Cloudinary (local development and the Docker demo)
+// are stored on disk; see src/middlewares/uploadMiddleware.js.
+if (!upload.usesCloudinary) {
+  app.use(upload.UPLOADS_ROUTE, express.static(upload.UPLOAD_DIR, { index: false }));
+}
 
 app.use('/pagar/v1/auth', authRoutes);
 app.use('/pagar/v1/admin', adminRoutes);

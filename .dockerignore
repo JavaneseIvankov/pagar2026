@@ -1,0 +1,8 @@
+.git
+node_modules
+uploads
+.env
+.env.*
+!.env.example
+.netlify
+.DS_Store

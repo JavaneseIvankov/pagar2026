@@ -25,10 +25,20 @@
   },
   "scripts": {
     "start": "node src/server.js",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:seed": "sequelize-cli db:seed:all",
+    "demo:up": "docker compose up -d --build --wait",
+    "demo:down": "docker compose down",
+    "demo:reset": "docker compose down --volumes && docker compose up -d --build --wait",
+    "demo:logs": "docker compose logs -f api",
+    "seed:summary": "node scripts/seed-summary.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "devDependencies": {
+    "sequelize-cli": "^6.6.5"
+  }
 }
