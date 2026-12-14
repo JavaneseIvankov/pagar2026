@@ -1,9 +1,13 @@
 const publicService = require('../service/publicService');
 
+// These endpoints are readable without login, so bound what a caller can ask for.
+const MAX_LIMIT = 50;
+const MAX_KEYWORD_LENGTH = 100;
+
 const getPaginationParams = (query, defaultLimit = 10) => {
-    const page = parseInt(query.page, 10) || 1;
-    const limit = parseInt(query.limit, 10) || defaultLimit;
-    const keyword = query.search || ''; 
+    const page = Math.max(parseInt(query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(query.limit, 10) || defaultLimit, 1), MAX_LIMIT);
+    const keyword = typeof query.search === 'string' ? query.search.slice(0, MAX_KEYWORD_LENGTH) : '';
     return { page, limit, keyword };
 };
 

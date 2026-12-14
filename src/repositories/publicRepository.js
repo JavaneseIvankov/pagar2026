@@ -76,7 +76,12 @@ async findDashboardReviews(limit, offset, keyword = '') {
             offset,
             subQuery: false,
             include: [
-                reviewSppgInclude(),
+                {
+                    model: Sppg,
+                    as: 'sppg',
+                    // sppg_address only to derive the kecamatan; the service drops it
+                    attributes: ['id_sppg', 'sppg_name', 'sppg_address']
+                },
                 {
                     model: School,
                     as: 'school',
@@ -86,7 +91,8 @@ async findDashboardReviews(limit, offset, keyword = '') {
                 {
                     model: User,
                     as: "user",
-                    attributes: ['username', 'role']
+                    // role only: the service never exposes the username
+                    attributes: ['role']
                 }
             ],
             distinct: true

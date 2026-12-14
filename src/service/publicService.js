@@ -12,6 +12,14 @@ class PublicService {
         };
     }
 
+    // "Warga Kec. Klojen" when the SPPG address names a kecamatan, else "Warga".
+    _anonymousReporterName(sppg) {
+        const match = sppg && sppg.sppg_address
+            ? /Kec\.?\s*([^,\d]+?)(?:,|\s+Kota\b|$)/i.exec(sppg.sppg_address)
+            : null;
+        return match ? `Warga ${match[1].trim()}` : 'Warga';
+    }
+
     async getProfile(id_user) {
         const profile = await publicRepository.getProfile(id_user);
 
@@ -60,32 +68,32 @@ class PublicService {
 
         const formattedLaporan = rows.map(review => {
             const reviewData = review.toJSON();
-            
+
             const userRole = reviewData.user ? reviewData.user.role : 'PUBLIC';
-            const userName = reviewData.user ? reviewData.user.username : 'Anonim';                        
             const schoolName = reviewData.school ? reviewData.school.school_name : null;
             const sppgName = reviewData.sppg ? reviewData.sppg.sppg_name : null;
             const locationDisplay = schoolName || sppgName || 'Location is unknown';
 
-            let authorName = '';
-            let displayAuthor = '';
+            // Schools are institutions and keep their name. Every other
+            // reporter (warga) is anonymized: never a username, email or id.
+            const authorName = userRole === 'SCHOOL' && schoolName
+                ? schoolName
+                : this._anonymousReporterName(reviewData.sppg);
 
-            if (userRole === 'SCHOOL') {
-                authorName = userName;
-                displayAuthor = `${schoolName}`;
-                displayAuthor = `${locationDisplay}`;
-            } else {
-                authorName = 'Anonim';
-                displayAuthor = `${locationDisplay}`;
+            const { id_user, user, ...safeReview } = reviewData;
+            if (safeReview.sppg) {
+                safeReview.sppg = {
+                    id_sppg: safeReview.sppg.id_sppg,
+                    sppg_name: safeReview.sppg.sppg_name
+                };
             }
 
             return {
-                ...reviewData,
+                ...safeReview,
                 author_name: authorName,
-                display_author: displayAuthor,
+                display_author: locationDisplay,
                 school_name: schoolName,
-                locationName: locationDisplay,
-                user: undefined 
+                locationName: locationDisplay
             };
         });
 
