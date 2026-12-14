@@ -33,6 +33,8 @@ services:
 
   api:
     build: .
+    # Forward stop signals to Node (it ignores SIGTERM when it runs as PID 1).
+    init: true
     depends_on:
       db:
         condition: service_healthy
